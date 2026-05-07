@@ -8,10 +8,23 @@ import {
   Plus,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useSearchStore } from '@/stores/useSearchStore';
 import { APP_NAME } from '@/lib/constants';
 import * as api from '@/lib/api';
+
+/** Return true when the element (or an ancestor below `root`) is a button / input. */
+function isInteractive(target: EventTarget | null, root: HTMLElement): boolean {
+  let el = target as HTMLElement | null;
+  while (el && el !== root) {
+    const tag = el.tagName;
+    if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'A' || tag === 'TEXTAREA') return true;
+    if (el.getAttribute('role') === 'button') return true;
+    el = el.parentElement;
+  }
+  return false;
+}
 
 interface TitleBarProps {
   onNewItem?: () => void;
@@ -35,42 +48,37 @@ export function TitleBar({ onNewItem }: TitleBarProps) {
   const handleMaximize = useCallback(() => api.maximize(), []);
   const handleClose = useCallback(() => api.close(), []);
 
+  /** Start a native window drag unless the user clicked a button. */
+  const handleDragStart = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (!isInteractive(e.target, e.currentTarget)) {
+        getCurrentWindow().startDragging().catch(console.error);
+      }
+    },
+    [],
+  );
+
   return (
     <div
-      data-tauri-drag-region
+      onMouseDown={handleDragStart}
       className={clsx(
         'h-12 flex items-center shrink-0 select-none',
         isMac && 'pl-[78px]',
         'bg-white border-b border-vault-border',
       )}
-      style={{
-        // @ts-expect-error -- webkit non-standard property
-        WebkitAppRegion: 'drag',
-      }}
     >
       {/* Non-macOS: left padding */}
       {!isMac && <div className="w-3 shrink-0" />}
 
       {/* App name */}
-      <div className="flex items-center gap-2 px-2 shrink-0"
-        style={{
-          // @ts-expect-error -- webkit non-standard property
-          WebkitAppRegion: 'no-drag',
-        }}
-      >
+      <div className="flex items-center gap-2 px-2 shrink-0">
         <span className="text-[14px] font-bold text-vault-text">
           {APP_NAME}
         </span>
       </div>
 
       {/* Search bar - centered */}
-      <div
-        className="flex-1 flex justify-center px-4"
-        style={{
-          // @ts-expect-error -- webkit non-standard property
-          WebkitAppRegion: 'no-drag',
-        }}
-      >
+      <div className="flex-1 flex justify-center px-4">
         <button
           onClick={openSearch}
           className={clsx(
@@ -89,13 +97,7 @@ export function TitleBar({ onNewItem }: TitleBarProps) {
       </div>
 
       {/* Right controls */}
-      <div
-        className="flex items-center gap-1 pr-3 shrink-0"
-        style={{
-          // @ts-expect-error -- webkit non-standard property
-          WebkitAppRegion: 'no-drag',
-        }}
-      >
+      <div className="flex items-center gap-1 pr-3 shrink-0">
         {/* New Item button */}
         {!isLocked && onNewItem && (
           <button
