@@ -2,180 +2,156 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== BASE ===== */
-@layer base {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-app-region: no-drag;
-  }
+:root {
+  color-scheme: light;
+  --canvas: 255 255 255;
+  --list: 250 251 252;
+  --sidebar: 239 241 245;
+  --raised: 255 255 255;
+  --line: 222 225 231;
+  --ink: 27 29 34;
+  --muted: 101 107 120;
+  --accent: 5 114 236;
+  --label: 4 98 204;
+  --danger: 207 34 46;
+  --warning: 154 95 0;
+  --success: 23 128 61;
+}
 
+:root.dark {
+  color-scheme: dark;
+  --canvas: 31 32 36;
+  --list: 26 27 31;
+  --sidebar: 20 21 24;
+  --raised: 42 43 48;
+  --line: 55 57 64;
+  --ink: 236 237 240;
+  --muted: 158 163 174;
+  --accent: 26 119 242;
+  --label: 109 172 255;
+  --danger: 255 113 113;
+  --warning: 240 180 80;
+  --success: 86 205 130;
+}
+
+@layer base {
   html,
   body,
   #root {
     height: 100%;
-    width: 100%;
-    overflow: hidden;
-    background-color: #ffffff;
-    color: #1d1d1f;
-    font-family:
-      -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter",
-      system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 
-  ::selection {
-    background-color: rgba(0, 102, 204, 0.2);
-    color: #1d1d1f;
+  body {
+    @apply overflow-hidden bg-canvas font-sans text-base text-ink antialiased;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   input,
   textarea,
-  select {
-    outline: none;
+  .selectable {
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
-  input::placeholder,
-  textarea::placeholder {
-    color: #86868b;
+  button,
+  select {
+    cursor: default;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(0, 102, 204, 0.5);
-    outline-offset: 2px;
-    border-radius: 4px;
+    @apply outline-none ring-2 ring-accent/60;
   }
-}
 
-/* ===== SCROLLBAR ===== */
-@layer components {
+  ::placeholder {
+    @apply text-muted/70;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.35);
+  }
+
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
+    width: 10px;
+    height: 10px;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.12);
-    border-radius: 9999px;
-    transition: background 0.2s ease;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 0, 0, 0.2);
-  }
-
-  ::-webkit-scrollbar-thumb:active {
-    background: rgba(0, 0, 0, 0.3);
+    border: 3px solid transparent;
+    border-radius: 10px;
+    background: rgb(var(--muted) / 0.35);
+    background-clip: padding-box;
   }
 
   ::-webkit-scrollbar-corner {
     background: transparent;
   }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
-  }
-
-  .scrollbar-none::-webkit-scrollbar,
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  .scrollbar-none,
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-
-  .scrollbar-on-hover {
-    scrollbar-width: none;
-  }
-  .scrollbar-on-hover::-webkit-scrollbar {
-    width: 0;
-  }
-  .scrollbar-on-hover:hover {
-    scrollbar-width: thin;
-  }
-  .scrollbar-on-hover:hover::-webkit-scrollbar {
-    width: 6px;
-  }
-  .scrollbar-on-hover:hover::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.12);
-    border-radius: 9999px;
-  }
 }
 
-/* ===== COMPONENT CLASSES ===== */
 @layer components {
-  .titlebar-drag,
-  .app-drag {
-    -webkit-app-region: drag;
+  .input {
+    @apply w-full rounded-lg border border-line bg-canvas px-3 py-2 text-base text-ink outline-none transition-shadow;
+    @apply focus:border-accent focus:ring-2 focus:ring-accent/25;
   }
 
-  .titlebar-no-drag,
-  .app-no-drag {
-    -webkit-app-region: no-drag;
+  select.input {
+    appearance: none;
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808590' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-size: 14px;
+    background-repeat: no-repeat;
+  }
+
+  .section-title {
+    @apply px-2 text-2xs font-semibold uppercase tracking-wide text-muted;
   }
 }
 
-/* ===== ANIMATIONS ===== */
-@layer utilities {
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
   }
-  .animate-shimmer {
-    background: linear-gradient(90deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.06) 50%, rgba(0,0,0,0.02) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 2s ease-in-out infinite;
+  40%,
+  80% {
+    transform: translateX(7px);
   }
+}
 
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
-  .animate-fade-in {
-    animation: fade-in 0.2s ease-out;
-  }
+}
 
-  @keyframes slide-up-fade {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+@keyframes fade {
+  from {
+    opacity: 0;
   }
-  .animate-slide-up-fade {
-    animation: slide-up-fade 0.25s ease-out;
-  }
+}
 
-  @keyframes scale-in {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-  }
-  .animate-scale-in {
-    animation: scale-in 0.2s ease-out;
-  }
+.shake {
+  animation: shake 0.35s;
+}
 
-  @keyframes toast-in {
-    from { opacity: 0; transform: translateX(100%); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  .animate-toast-in {
-    animation: toast-in 0.3s ease-out;
-  }
+.appear {
+  animation: appear 0.14s ease-out;
+}
 
-  @keyframes toast-out {
-    from { opacity: 1; transform: translateX(0); }
-    to { opacity: 0; transform: translateX(100%); }
-  }
-  .animate-toast-out {
-    animation: toast-out 0.25s ease-in forwards;
+/* For dialogs: moving one with a transform would also move the `position: fixed` toast inside it. */
+.fade {
+  animation: fade 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

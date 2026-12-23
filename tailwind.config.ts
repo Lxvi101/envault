@@ -1,55 +1,40 @@
-import type { Config } from 'tailwindcss';
+import type { Config } from "tailwindcss";
 
-const config: Config = {
-  content: [
-    './index.html',
-    './src/**/*.{js,ts,jsx,tsx}',
-  ],
+const color = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // Defined in src/index.css, for light and dark mode.
       colors: {
-        vault: {
-          bg: '#ffffff',
-          surface: '#f7f7f8',
-          raised: '#ededf0',
-          border: '#d5d5d8',
-          muted: '#86868b',
-          text: '#1d1d1f',
-          accent: '#0066cc',
-          'accent-hover': '#0055b3',
-          success: '#34c759',
-          danger: '#ff3b30',
-          warning: '#ff9f0a',
-          sidebar: '#f2f2f7',
-          'field-label': '#0066cc',
-          'selected': '#e8f0fe',
-        },
+        canvas: color("canvas"),
+        list: color("list"),
+        sidebar: color("sidebar"),
+        raised: color("raised"),
+        line: color("line"),
+        ink: color("ink"),
+        muted: color("muted"),
+        accent: color("accent"),
+        label: color("label"),
+        danger: color("danger"),
+        warning: color("warning"),
+        success: color("success"),
       },
-      backdropBlur: {
-        xs: '2px',
+      fontFamily: {
+        sans: ["-apple-system", "BlinkMacSystemFont", "Inter", "Segoe UI", "Roboto", "sans-serif"],
+        mono: ["ui-monospace", "SF Mono", "Menlo", "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "monospace"],
       },
-      animation: {
-        fadeIn: 'fadeIn 0.3s ease-out',
-        slideUp: 'slideUp 0.3s ease-out',
-        scaleIn: 'scaleIn 0.2s ease-out',
+      fontSize: {
+        "2xs": ["11px", "15px"],
+        xs: ["12px", "16px"],
+        sm: ["13px", "18px"],
+        base: ["14px", "20px"],
       },
-      keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        slideUp: {
-          '0%': { opacity: '0', transform: 'translateY(10px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
-        },
-        scaleIn: {
-          '0%': { opacity: '0', transform: 'scale(0.95)' },
-          '100%': { opacity: '1', transform: 'scale(1)' },
-        },
+      boxShadow: {
+        popover: "0 0 0 1px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.18)",
+        dialog: "0 0 0 1px rgb(0 0 0 / 0.06), 0 24px 70px rgb(0 0 0 / 0.32)",
       },
     },
   },
-  plugins: [],
-};
-
-export default config;
+} satisfies Config;

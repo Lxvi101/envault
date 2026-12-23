@@ -1,51 +1,113 @@
-import { useEffect } from 'react';
-import { AnimatePresence } from 'framer-motion';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { useSearchStore } from '@/stores/useSearchStore';
-import { useKeyboard } from '@/hooks/useKeyboard';
-import { AutoLockProvider } from '@/components/auth/AutoLockProvider';
-import { SetupWizard } from '@/components/auth/SetupWizard';
-import { LockScreen } from '@/components/auth/LockScreen';
-import { AppShell } from '@/components/layout/AppShell';
-import { SearchOverlay } from '@/components/search/SearchOverlay';
-import { ToastContainer } from '@/components/shared/ToastContainer';
+import { useEffect } from "react";
+import { AppShell } from "./components/AppShell";
+import { IncompleteScreen } from "./components/auth/IncompleteScreen";
+import { SetupScreen } from "./components/auth/SetupScreen";
+import { UnlockScreen } from "./components/auth/UnlockScreen";
+import { ConfirmDialog, DiscardDialog } from "./components/dialogs/ConfirmDialog";
+import { ExportDialog } from "./components/dialogs/ExportDialog";
+import { ImportDialog } from "./components/dialogs/ImportDialog";
+import { NewItemDialog } from "./components/dialogs/NewItemDialog";
+import { QuickAccess } from "./components/dialogs/QuickAccess";
+import { SettingsDialog } from "./components/dialogs/SettingsDialog";
+import { VaultDialog } from "./components/dialogs/VaultDialog";
+import { Toaster } from "./components/ui/Toaster";
+import { api } from "./lib/api";
+import { useAutoLock } from "./lib/useAutoLock";
+import { useShortcuts } from "./lib/useShortcuts";
+import { attempt } from "./stores/toasts";
+import { leaveEditor, openDialog, resetUi, useUi } from "./stores/ui";
+import { bootstrap, refresh, useVault } from "./stores/vault";
 
-function App() {
-  const { isLocked, isFirstRun, isLoading, checkAuth } = useAuthStore();
-  const { isOpen: searchOpen } = useSearchStore();
+function Dialogs() {
+  const dialog = useUi((s) => s.dialog);
+  switch (dialog?.kind) {
+    case "newItem":
+      return <NewItemDialog />;
+    case "import":
+      return <ImportDialog key={dialog.text} initialText={dialog.text} />;
+    case "export":
+      return <ExportDialog scope={dialog.scope} />;
+    case "vault":
+      return <VaultDialog vault={dialog.vault} />;
+    case "settings":
+      return <SettingsDialog />;
+    case "quickAccess":
+      return <QuickAccess />;
+    case "discard":
+      return <DiscardDialog proceed={dialog.proceed} />;
+    case "confirm":
+      return <ConfirmDialog {...dialog} />;
+    default:
+      return null;
+  }
+}
+
+/** Everything that only makes sense while the vault is open. */
+function Unlocked() {
+  useShortcuts();
+  useAutoLock();
 
   useEffect(() => {
-    checkAuth();
-  }, [checkAuth]);
+    const unlisten = api.onVaultChanged(() => void attempt(refresh));
+    return () => {
+      void unlisten.then((stop) => stop());
+      resetUi();
+    };
+  }, []);
 
-  useKeyboard();
-
-  // Show nothing while initial auth check is loading
-  if (isLoading && !isFirstRun && isLocked) {
-    return (
-      <div className="h-screen w-screen bg-white flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-vault-accent/30 border-t-vault-accent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  // Dropping a .env file anywhere imports it.
+  useEffect(() => {
+    const onDragOver = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    const onDrop = async (e: DragEvent) => {
+      const file = e.dataTransfer?.files[0];
+      if (!file) return;
+      e.preventDefault();
+      const text = await file.text();
+      leaveEditor(() => openDialog({ kind: "import", text }));
+    };
+    addEventListener("dragover", onDragOver);
+    addEventListener("drop", onDrop);
+    return () => {
+      removeEventListener("dragover", onDragOver);
+      removeEventListener("drop", onDrop);
+    };
+  }, []);
 
   return (
-    <AutoLockProvider>
-      <AnimatePresence mode="wait">
-        {isFirstRun ? (
-          <SetupWizard key="setup" />
-        ) : isLocked ? (
-          <LockScreen key="lock" />
-        ) : (
-          <AppShell key="app" />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {searchOpen && <SearchOverlay key="search" />}
-      </AnimatePresence>
-      <ToastContainer />
-    </AutoLockProvider>
+    <>
+      <AppShell />
+      <Dialogs />
+    </>
   );
 }
 
-export default App;
+function Screen() {
+  const status = useVault((s) => s.status);
+  switch (status) {
+    case "loading":
+      return null;
+    case "new":
+      return <SetupScreen />;
+    case "legacy":
+    case "locked":
+      return <UnlockScreen upgrading={status === "legacy"} />;
+    case "incomplete":
+      return <IncompleteScreen />;
+    case "unlocked":
+      return <Unlocked />;
+  }
+}
+
+export function App() {
+  useEffect(() => {
+    void attempt(() => bootstrap(true));
+  }, []);
+  return (
+    <>
+      <Screen />
+      <Toaster />
+    </>
+  );
+}
